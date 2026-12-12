@@ -12,7 +12,20 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gettext
+          sudo apt-get install -y --no-install-recommends gettext lua5.1
+      - name: Prepare bundled learning game
+        run: |
+          git init learnworld_bundled_game
+          git -C learnworld_bundled_game remote add origin https://github.com/luanti-org/minetest_game.git
+          git -C learnworld_bundled_game fetch --depth=1 origin 9e895af6e9feb98332fa1a778001442f5669bc20
+          git -C learnworld_bundled_game checkout --detach FETCH_HEAD
+          rm -rf learnworld_bundled_game/.git
+          cp -R learnworld_content/mods/learnworld learnworld_bundled_game/mods/
+          sed -i 's/^title[[:space:]]*=.*/title = Learn World/' learnworld_bundled_game/game.conf
+          printf '\n disabled_settings = creative_mode enable_damage enable_server\n' | sed 's/^ //' >> learnworld_bundled_game/game.conf
+          luac5.1 -p builtin/mainmenu/init.lua
+          luac5.1 -p builtin/mainmenu/tab_learn_world.lua
+          luac5.1 -p learnworld_bundled_game/mods/learnworld/init.lua
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
