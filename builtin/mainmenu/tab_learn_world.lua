@@ -13,6 +13,31 @@ end
 local function label(x, y, text)
 	return ("label[%s,%s;%s]"):format(x, y, esc(text))
 end
+local function start_math(data)
+	local game = pkgmgr.find_by_gameid("learnworld")
+	if not game then data.error = "내장 학습 게임이 없습니다."; return true end
+	local worldname = "Learn World Math"
+	local function find_world()
+		for i,w in ipairs(core.get_worlds()) do
+			if w.name == worldname and w.gameid == game.id then return i end
+		end
+	end
+	local index = find_world()
+	if not index then
+		local err = core.create_world(worldname,game.id,{mg_name="flat",mg_flags="nocaves,nodungeons,light"})
+		if err then data.error = err; return true end
+		index = find_world()
+	end
+	if not index then data.error = "학습 월드를 찾을 수 없습니다."; return true end
+	core.settings:set("menu_last_game",game.id)
+	core.settings:set_bool("creative_mode",false)
+	core.settings:set_bool("enable_damage",false)
+	core.settings:set_bool("enable_server",false)
+	gamedata.selected_world = index
+	gamedata.mode = "singleplayer"
+	core.start()
+	return true
+end
 local function get_formspec(_, _, data)
 	local f = {"box[0,0;15.5,7.1;#192921]", "style_type[label;font_size=+3]",
 		label(0.6,0.55,"LEARN WORLD")}
@@ -31,7 +56,12 @@ local function get_formspec(_, _, data)
 		f[#f+1] = label(0.6,1.2,group.title .. " / 과목 선택")
 		if data.subject then
 			f[#f+1] = label(0.8,2.3,data.subject)
-			f[#f+1] = label(0.8,3.2,"선택 완료 · 학습 콘텐츠는 아직 개발 중입니다.")
+			if data.group == 2 and data.subject == "수학" then
+				f[#f+1] = label(0.8,3.2,data.error or "기초 덧셈으로 건축 재료 얻기")
+				f[#f+1] = button(8.05,4.4,6.5,1.05,"lw_play_math","수학 미션 시작",group.color)
+			else
+				f[#f+1] = label(0.8,3.2,"선택 완료 · 학습 콘텐츠는 아직 개발 중입니다.")
+			end
 			f[#f+1] = button(0.8,4.4,6.5,1.05,"lw_subject_back","다른 과목 선택",group.color)
 		else
 			for i,s in ipairs(group.subjects) do
@@ -44,6 +74,9 @@ local function get_formspec(_, _, data)
 	return table.concat(f)
 end
 local function handle(_, fields, _, data)
+	if fields.lw_play_math and data.group == 2 and data.subject == "수학" then
+		return start_math(data)
+	end
 	if fields.lw_back then
 		data.group = nil
 		data.subject = nil
@@ -65,6 +98,7 @@ local function handle(_, fields, _, data)
 		for i,s in ipairs(group.subjects) do
 			if fields["lw_subject_"..i] then
 				data.subject = s
+				data.error = nil
 				return true
 			end
 		end
