@@ -41,11 +41,7 @@ dofile(menupath .. DIR_DELIM .. "dlg_clients_list.lua")
 dofile(menupath .. DIR_DELIM .. "dlg_server_list_mods.lua")
 
 local tabs = {
-	learn_world = dofile(menupath .. DIR_DELIM .. "tab_learn_world.lua"),
-	content  = dofile(menupath .. DIR_DELIM .. "tab_content.lua"),
-	about = dofile(menupath .. DIR_DELIM .. "tab_about.lua"),
-	local_game = dofile(menupath .. DIR_DELIM .. "tab_local.lua"),
-	play_online = dofile(menupath .. DIR_DELIM .. "tab_online.lua")
+	learn_world = dofile(menupath .. DIR_DELIM .. "tab_learn_world.lua")
 }
 
 local function main_event_handler(tabview, event)
@@ -112,40 +108,20 @@ local function init_globals()
 
 	tv_main:set_autosave_tab(true)
 	tv_main:add(tabs.learn_world)
-	tv_main:add(tabs.local_game)
-	tv_main:add(tabs.play_online)
-	tv_main:add(tabs.content)
-	tv_main:add(tabs.about)
 
 	tv_main:set_global_event_handler(main_event_handler)
 	tv_main:set_fixed_size(false)
 
 	tv_main:set_tab("learn_world")
 
-	tv_main:set_end_button({
-		icon = defaulttexturedir .. "settings_btn.png",
-		label = fgettext("Settings"),
-		name = "open_settings",
-		on_click = function(tabview)
-			local dlg = create_settings_dlg()
-			dlg:set_parent(tabview)
-			tabview:hide()
-			dlg:show()
-			return true
-		end,
-	})
+	-- Only the learning categories are exposed in the child-facing menu.
+	tv_main.tab_header = function() return "" end
 
 	ui.set_default("maintab")
 	tv_main:show()
 	ui.update()
 
-	-- synchronous, chain parents to only show one at a time
-	local parent = tv_main
-	parent = migrate_keybindings(parent)
-	check_reinstall_mtg(parent)
-
-	-- asynchronous, will only be shown if we're still on "maintab"
-	check_new_version()
+	-- No upstream game-install or update popups in the learning home.
 end
 
 assert(os.execute == nil)
