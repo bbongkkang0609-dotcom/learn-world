@@ -109,6 +109,9 @@ tasks.register("prepareAssets") {
 			from "${localeFolder}" into "${assetsFolder}/locale"
 		}
 
+		copy {
+			from "${projRoot}/learnworld_bundled_game" into "${assetsFolder}/games/learnworld"
+		}
 		file("${assetsFolder}/.nomedia").text = ""
 	}
 }
